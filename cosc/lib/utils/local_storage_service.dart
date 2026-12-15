@@ -109,6 +109,23 @@ class LocalStorageService {
     }
   }
 
+  /// Update a paired device's stored metadata.
+  /// Returns false when no device with that id exists or the write fails,
+  /// so callers can surface the failure instead of assuming it saved.
+  static Future<bool> updatePairedDevice(PairedDevice device) async {
+    try {
+      final box = Hive.box(_pairedDevicesBox);
+      if (!box.containsKey(device.id)) {
+        return false;
+      }
+      await box.put(device.id, device.toMap());
+      return true;
+    } catch (e) {
+      print('Error updating paired device: $e');
+      return false;
+    }
+  }
+
   /// Remove a paired device
   static Future<void> removePairedDevice(String deviceId) async {
     try {
