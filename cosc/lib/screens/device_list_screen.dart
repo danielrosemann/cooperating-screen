@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../utils/local_storage_service.dart';
+import 'edit_device_screen.dart';
 
 class DeviceListScreen extends StatefulWidget {
   const DeviceListScreen({Key? key}) : super(key: key);
@@ -59,6 +60,20 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
           SnackBar(content: Text('${device.deviceName} unpaired')),
         );
       }
+    }
+  }
+
+  // Opens the edit screen for a paired device and refreshes the list when
+  // it reports a saved change.
+  Future<void> _editDevice(PairedDevice device) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => EditDeviceScreen(device: device),
+      ),
+    );
+
+    if (saved == true) {
+      _refreshDevices();
     }
   }
 
@@ -158,17 +173,22 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
                         ),
                       ],
                     ),
-                    trailing: PopupMenuButton(
-                      itemBuilder: (context) => [
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (action) {
+                        if (action == 'edit') {
+                          _editDevice(device);
+                        } else if (action == 'unpair') {
+                          _unpairDevice(device);
+                        }
+                      },
+                      itemBuilder: (context) => const [
                         PopupMenuItem(
-                          child: const Text('Edit'),
-                          onTap: () {
-                            // TODO: Implement edit device screen
-                          },
+                          value: 'edit',
+                          child: Text('Edit'),
                         ),
                         PopupMenuItem(
-                          child: const Text('Unpair'),
-                          onTap: () => _unpairDevice(device),
+                          value: 'unpair',
+                          child: Text('Unpair'),
                         ),
                       ],
                     ),
