@@ -119,3 +119,30 @@ Ist ein geiles Konzept für Pair Programming / Remote Support für meine geplant
 ### Lizenz
 
 Ab 24.10.2026 MIT – siehe [LICENSE](LICENSE). Ältere Stände bleiben GPLv3.
+
+## 5-minute quickstart
+
+```bash
+git clone https://github.com/danielrosemann/cooperating-screen.git
+cd cooperating-screen/cosc
+flutter pub get
+flutter run
+```
+Start the signaling server from `signaling_server/` with `npm install && npm start`.
+
+## Supported tools and platforms
+
+![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white)
+![WebRTC](https://img.shields.io/badge/WebRTC-333333?style=flat-square&logo=webrtc&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+
+## Resources
+
+- [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
+- [Cheat sheet](cheat-sheet.md)
+
+## Star history
+
+[![Star History Chart](https://api.star-history.com/svg?repos=danielrosemann/cooperating-screen&type=Date)](https://star-history.com/#danielrosemann/cooperating-screen&Date)
