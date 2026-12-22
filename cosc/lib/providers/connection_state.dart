@@ -3,6 +3,7 @@
 /// manually passing callbacks through the widget tree.
 import 'package:flutter/material.dart';
 import '../services/webrtc_service.dart';
+import '../services/telemetry_producer.dart' as telemetry;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 class ConnectionState extends ChangeNotifier {
@@ -45,6 +46,7 @@ class ConnectionState extends ChangeNotifier {
     _webRtcService!.onConnectionStateChange = (state) {
       _peerConnectionState = state;
       _isConnected = state == RTCPeerConnectionState.RTCPeerConnectionStateConnected;
+      if (_isConnected) telemetry.connectionEstablished('unknown');
       _errorMessage = null;
       notifyListeners();
     };
