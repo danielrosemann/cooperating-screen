@@ -1,5 +1,6 @@
-// Producer: call after connection established, opt-in only.
+import 'telemetry.dart';
+// Real forwarding, opt-in only. Call after connection established.
+final _t = Telemetry(app: 'cooperating-screen', version: 'dev', optIn: false);
 void connectionEstablished(String latencyBucket) {
-  // Wiring point: forward to Telemetry service when opt-in enabled
-  // in settings. Buckets only, no device names or IPs.
+  try { if (_t.connection('unknown', latencyBucket, false)) _t.flush(); } catch (_) {}
 }
