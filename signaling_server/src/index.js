@@ -6,13 +6,11 @@
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
-import cors from 'cors';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import pino from 'pino';
-import dotenv from 'dotenv';
 import RateLimiter from './rate_limiter.js';
 
-dotenv.config();
+try { process.loadEnvFile(); } catch {}
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'info' });
 const app = express();
@@ -25,14 +23,21 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
 const httpLimiter = new RateLimiter({ windowMs: 60000, maxRequests: 100 });
 const wsLimiter = new RateLimiter({ windowMs: 60000, maxRequests: 30 });
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.length === 0) return callback(new Error('CORS origin not allowed'));
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error('CORS origin not allowed'));
-  },
-}));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    if (req.method === 'OPTIONS') {
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
+      return res.sendStatus(204);
+    }
+  } else if (origin && req.method === 'OPTIONS') {
+    return res.sendStatus(403);
+  }
+  next();
+});
 app.use(express.json());
 app.use(RateLimiter.middleware(httpLimiter));
 
@@ -52,7 +57,7 @@ const rooms = new Map(); // Map<roomCode, room>
 // associate incoming messages with the originating device, enforce rate limits,
 // and clean up stale sessions when a peer disconnects unexpectedly.
 wss.on('connection', (ws, req) => {
-  const connectionId = uuidv4();
+  const connectionId = randomUUID();
   const clientIp = req.socket.remoteAddress || 'unknown';
   let deviceSerial = null;
 
