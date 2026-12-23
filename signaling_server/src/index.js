@@ -3,17 +3,20 @@
  * It stores connected devices, manages room state, and relays WebRTC media
  * negotiation traffic between peers while validating every incoming message.
  */
-import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import { randomUUID } from 'crypto';
-import pino from 'pino';
 import RateLimiter from './rate_limiter.js';
 
 try { process.loadEnvFile(); } catch {}
 
-const logger = pino({ level: process.env.LOG_LEVEL || 'info' });
-const app = express();
+const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 };
+const minLevel = LEVELS[process.env.LOG_LEVEL] || 20;
+const logger = Object.fromEntries(Object.entries(LEVELS).map(([name, level]) => [name, (fields, msg) => {
+  if (level < minLevel) return;
+  const entry = typeof fields === 'string' ? { msg: fields } : { ...fields, msg };
+  console.log(JSON.stringify({ level, time: Date.now(), ...entry, err: entry.err ? String(entry.err.message || entry.err) : undefined }));
+}]));
 const port = Number(process.env.PORT || 3000);
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
@@ -23,7 +26,7 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
 const httpLimiter = new RateLimiter({ windowMs: 60000, maxRequests: 100 });
 const wsLimiter = new RateLimiter({ windowMs: 60000, maxRequests: 30 });
 
-app.use((req, res, next) => {
+function cors(req, res) {
   const origin = req.headers.origin;
   if (origin && allowedOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
@@ -31,17 +34,32 @@ app.use((req, res, next) => {
     if (req.method === 'OPTIONS') {
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
-      return res.sendStatus(204);
+      res.writeHead(204); res.end(); return true;
     }
   } else if (origin && req.method === 'OPTIONS') {
-    return res.sendStatus(403);
+    res.writeHead(403); res.end(); return true;
   }
-  next();
-});
-app.use(express.json());
-app.use(RateLimiter.middleware(httpLimiter));
+  return false;
+}
 
-const server = createServer(app);
+function sendJson(res, body) {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(body));
+}
+
+const rateLimit = RateLimiter.middleware(httpLimiter);
+const server = createServer((req, res) => {
+  res.sendStatus = (code) => { res.writeHead(code); res.end(); }; res.set = (k, v) => res.setHeader(k, v); res.status = (code) => { res.statusCode = code; return res; }; res.json = (body) => sendJson(res, body);
+  if (cors(req, res)) return;
+  rateLimit(req, res, () => {
+    const url = new URL(req.url, 'http://localhost').pathname;
+    if (url === '/health') return sendJson(res, { status: 'ok', timestamp: new Date().toISOString(), clients: clients.size });
+    if (url === '/stats') return sendJson(res, { connected_clients: clients.size, active_sessions: sessionMap.size, active_rooms: rooms.size, uptime: process.uptime(), timestamp: new Date().toISOString() });
+    if (url === '/config') return sendJson(res, { websocket_url: process.env.PUBLIC_WS_URL || `ws://localhost:${port}` });
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Not found' }));
+  });
+});
 const wss = new WebSocketServer({
   server,
   perMessageDeflate: false,
@@ -453,24 +471,6 @@ function _isAuthorizedMessage(type, data, boundDeviceSerial) {
 
   return true;
 }
-
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), clients: clients.size });
-});
-
-app.get('/stats', (req, res) => {
-  res.json({
-    connected_clients: clients.size,
-    active_sessions: sessionMap.size,
-    active_rooms: rooms.size,
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString(),
-  });
-});
-
-app.get('/config', (req, res) => {
-  res.json({ websocket_url: process.env.PUBLIC_WS_URL || `ws://localhost:${port}` });
-});
 
 server.listen(port, () => {
   logger.info({ port }, 'Signaling server listening');
