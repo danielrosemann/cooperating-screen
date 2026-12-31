@@ -5,7 +5,7 @@
  */
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
-import { randomUUID } from 'crypto';
+import { randomUUID, randomInt } from 'crypto';
 import RateLimiter from './rate_limiter.js';
 
 try { process.loadEnvFile(); } catch {}
@@ -215,7 +215,7 @@ function handlePairingRequest(ws, data) {
     return;
   }
 
-  const pairingCode = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
+  const pairingCode = randomInt(0, 1000000).toString().padStart(6, '0');
   targetWs.send(JSON.stringify({
     type: 'pairing_request_received',
     data: {
@@ -237,7 +237,8 @@ function handleRoomCreate(ws, data) {
     return;
   }
 
-  const roomCode = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
+  let roomCode = randomInt(0, 1000000).toString().padStart(6, '0');
+  while (rooms.has(roomCode)) roomCode = randomInt(0, 1000000).toString().padStart(6, '0');
   const room = {
     host: deviceSerial,
     name: roomName || `Room ${roomCode}`,
