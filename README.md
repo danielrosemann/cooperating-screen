@@ -119,3 +119,8 @@ Ist ein geiles Konzept für Pair Programming / Remote Support für meine geplant
 ### Lizenz
 
 Ab 24.10.2026 MIT – siehe [LICENSE](LICENSE). Ältere Stände bleiben GPLv3.
+
+---
+
+Built by Daniel Rosemann near Frankfurt. Issues and PRs welcome.
+Voluntary support only, no SLAs. — Daniel
